@@ -1,4 +1,4 @@
-"""Poll GA6 for the night chart; when it opens, extract, publish report.json, submit.
+"""Poll GA6 (night-chart watcher) for the night chart; when it opens, extract, publish report.json, submit.
 
 Credentials come only from environment variables (GitHub Actions secrets):
   GA6_EMAIL, GA6_QUIZSIGN
