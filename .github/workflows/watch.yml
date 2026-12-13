@@ -1,0 +1,40 @@
+name: Night chart watcher
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # keeps one run always queued behind the active one
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/watch.yml", "watch.py", "extract.py"]
+
+# Only one watcher runs at a time; the next scheduled one waits in the queue
+# and takes over the moment the current one finishes.
+concurrency:
+  group: night-chart
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+      - name: Watch, extract, publish, submit
+        env:
+          GA6_EMAIL: ${{ secrets.GA6_EMAIL }}
+          GA6_QUIZSIGN: ${{ secrets.GA6_QUIZSIGN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python watch.py
