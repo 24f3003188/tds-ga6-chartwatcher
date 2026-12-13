@@ -11,8 +11,10 @@ from datetime import datetime, timezone
 from extract import candidates
 
 BASE = os.environ.get("GA6_BASE", "https://exam.sanand.workers.dev")
-EMAIL = os.environ["GA6_EMAIL"]
-SIGN = os.environ["GA6_QUIZSIGN"]
+EMAIL = os.environ.get("GA6_EMAIL", "").strip()
+SIGN = os.environ.get("GA6_QUIZSIGN", "").strip()
+if not EMAIL or not SIGN:
+    sys.exit("GA6_EMAIL / GA6_QUIZSIGN secrets are not set - add them in Settings > Secrets and variables > Actions")
 QID = "q-night-chart-server"
 RUN_SECONDS = int(os.environ.get("RUN_SECONDS", str(5 * 3600 + 20 * 60)))
 POLL = int(os.environ.get("POLL_SECONDS", "30"))

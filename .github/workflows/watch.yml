@@ -11,7 +11,7 @@ on:
 # Only one watcher runs at a time; the next scheduled one waits in the queue
 # and takes over the moment the current one finishes.
 concurrency:
-  group: night-chart
+  group: night-chart-v2
   cancel-in-progress: false
 
 permissions:
