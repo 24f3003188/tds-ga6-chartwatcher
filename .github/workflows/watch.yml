@@ -2,7 +2,7 @@ name: Night chart watcher
 
 on:
   schedule:
-    - cron: "*/30 * * * *"   # keeps one run always queued behind the active one
+    - cron: "*/30 * * * *"   # backup only: each run also queues the next one itself
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write   # lets each run queue its own successor (schedules alone are unreliable)
 
 jobs:
   watch:
@@ -30,6 +31,18 @@ jobs:
         run: |
           pip install -q playwright
           python -m playwright install --with-deps chromium
+      - name: Queue the next watcher run (waits until this one ends)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GA6_EMAIL: ${{ secrets.GA6_EMAIL }}
+          GA6_QUIZSIGN: ${{ secrets.GA6_QUIZSIGN }}
+        run: |
+          # Stop chaining once secrets are missing or full marks are already recorded.
+          if [ -z "$GA6_EMAIL" ] || [ -z "$GA6_QUIZSIGN" ]; then echo "no secrets; not chaining"; exit 0; fi
+          SCORE=$(python -c "import os,json,urllib.parse as p,urllib.request as r;q=p.urlencode({'email':os.environ['GA6_EMAIL'],'quizSign':os.environ['GA6_QUIZSIGN'],'questionId':'q-night-chart-server'});print(json.load(r.urlopen(r.Request('https://exam.sanand.workers.dev/night-chart-status?'+q,headers={'User-Agent':'ga6-night-chart-watcher'}),timeout=60)).get('score') or 0)" || echo 0)
+          echo "best score so far: $SCORE"
+          if python -c "import sys;sys.exit(0 if float('$SCORE')>=1 else 1)"; then echo "full marks; not chaining"; exit 0; fi
+          gh workflow run watch.yml --repo "$GITHUB_REPOSITORY" --ref main && echo "next run queued"
       - name: Watch, extract, publish, submit
         env:
           GA6_EMAIL: ${{ secrets.GA6_EMAIL }}
